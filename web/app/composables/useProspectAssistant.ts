@@ -21,8 +21,8 @@ type ProspectAssistantLookup = {
 }
 
 /**
- * The receptionist of the prospect the drawer shows, looked up at each opening and shared by the block and the button.
- * @param props - The props the prospect drawer hands to its module blocks.
+ * The receptionist of the prospect the drawer shows, looked up at each opening (kept across an edit round trip).
+ * @param props - The props the prospect drawer hands to its main footer button.
  * @returns The prospect's receptionist, its demo link and the generation action.
  */
 export function useProspectAssistant(props: ProspectDrawerExtensionProps): UseProspectAssistantReturn {

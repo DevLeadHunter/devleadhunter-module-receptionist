@@ -61,12 +61,6 @@ export default defineNuxtPlugin((): void => {
   })
 
   ProspectDrawerExtensionRegistry.registerSection({
-    key: 'assistant-receptionist',
-    moduleKey: ASSISTANT_MODULE_KEY,
-    component: defineAsyncComponent(() => import('../components/ai-assistants/AssistantProspectSection.vue')),
-    isShown: (context: ProspectDrawerSectionContext): boolean => context.activeModuleKey !== ASSISTANT_MODULE_KEY,
-  })
-  ProspectDrawerExtensionRegistry.registerSection({
     key: 'assistant-website-equipment',
     moduleKey: ASSISTANT_MODULE_KEY,
     component: defineAsyncComponent(() => import('../components/ai-assistants/ProspectWebsiteEquipmentSection.vue')),
