@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "devleadhunter-receptionist"
-version = "1.0.0"
+version = "1.0.2"
 description = "Réceptionniste IA — DevLeadHunter product module (API part)."
 requires-python = ">=3.11"
 # The module runs on the core's api/ (its packages are imported by their usual names) and uses the core's
