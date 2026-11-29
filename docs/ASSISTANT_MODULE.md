@@ -1082,10 +1082,9 @@ pile Pinia `drawerStack`) :
 Le volet « Sources » (voir « Sources de connaissance ») et « Personnaliser » s'ouvrent depuis la page de détail.
 « Personnaliser » porte aussi les alertes au commerçant (mobile, SMS / email, types à SMS, plage de
 nuit). Le clip présentateur « assistant » s'enregistre dans **Paramètres → Vidéo**
-(`PresenterVideoConfig` avec `module="ai-assistant"`). Dans ce module, le bouton principal du volet prospect
-(`ProspectDrawer`) génère / ouvre l'assistant, et le bloc « Équipement du site » (chat déjà installé, formulaire de
-contact) s'ajoute quand le prospect a un site qui répond ; les autres modules ne montrent rien de la réceptionniste
-dans ce volet (depuis le 29/11/2026, le bloc « Réceptionniste IA · Générer » des autres modules n'existe plus).
+(`PresenterVideoConfig` avec `module="ai-assistant"`). Dans ce module seulement, le bouton principal du
+`ProspectDrawer` génère / ouvre l'assistant, et le bloc « Équipement du site » s'y ajoute quand le prospect a un site
+qui répond.
 
 ### Tracking (PostHog, côté demo-host)
 
