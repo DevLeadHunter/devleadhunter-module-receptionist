@@ -145,6 +145,51 @@ async def test_a_conversation_not_ending_on_the_visitor_never_reaches_a_model(mo
     assert calls == []
 
 
+def test_only_a_link_written_without_its_scheme_gets_https() -> None:
+    """A bare domain, with or without a path, gets « https:// »; a scheme, an email, a path or a file name stay as is."""
+    complete = chat_module.add_missing_https_to_markdown_links
+
+    assert complete("Ici : [Réserver](www.example.com).") == "Ici : [Réserver](https://www.example.com)."
+    assert complete("[Réserver](agenda.example.com/rdv?jour=lundi)") == (
+        "[Réserver](https://agenda.example.com/rdv?jour=lundi)"
+    )
+    for kept in (
+        "[Réserver](https://agenda.example.com/rdv)",
+        "[Écrire](mailto:contact@example.com)",
+        "[Écrire](contact@example.com)",
+        "[Voir nos tarifs](/tarifs)",
+        "[Voir nos CGV](CGV.pdf)",
+        "[Photo](photo.JPG)",
+        "Notre agenda : agenda.example.com/rdv",
+    ):
+        assert complete(kept) == kept, kept
+
+
+@pytest.mark.asyncio
+async def test_a_link_the_model_wrote_without_https_reaches_the_visitor_with_it(monkeypatch) -> None:
+    """The widget only makes a link of an http(s) address: the whole answer and the stream's last frame carry it."""
+    written = "Choisissez votre créneau : [Prendre rendez-vous](agenda.example.com/rdv)"
+
+    async def fake_chat(_usage, _messages, **_kwargs):
+        return written
+
+    async def fake_chat_stream(_usage, _messages, **_kwargs):
+        for chunk in (written[:40], written[40:]):
+            yield chunk
+
+    monkeypatch.setattr(chat_module.assistant_llm_router, "chat", fake_chat)
+    monkeypatch.setattr(chat_module.assistant_llm_router, "chat_stream", fake_chat_stream)
+    history = [{"role": "user", "content": "Je voudrais un rendez-vous"}]
+
+    whole = await ai_assistant_chat_service.answer(knowledge=_KB, assistant_name="Sofia", history=history)
+    stream = ai_assistant_chat_service.answer_stream(knowledge=_KB, assistant_name="Sofia", history=history)
+    deltas = [delta async for delta in stream]
+
+    completed = "Choisissez votre créneau : [Prendre rendez-vous](https://agenda.example.com/rdv)"
+    assert whole.reply == completed
+    assert deltas[-1].final is not None and deltas[-1].final.reply == completed
+
+
 def test_the_public_chat_payload_is_bounded() -> None:
     """At most 100 turns of 4,000 characters, from the visitor or the assistant only."""
     from pydantic import ValidationError

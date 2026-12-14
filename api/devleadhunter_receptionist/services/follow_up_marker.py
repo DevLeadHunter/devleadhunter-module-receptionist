@@ -34,6 +34,7 @@ _FAKE_VISITOR_DETAILS_SUGGESTION = re.compile(
     r"|^(?:here\s+is\s+|here's\s+)?my\s+(?:first\s+name|name|phone|number|e-?mail|address|contact)\b",
     re.IGNORECASE,
 )
+_GAP_TO_FILL = re.compile(r"[\[\]<>{}]|\bx{2,}\b|_{3,}|…|\.{3}", re.IGNORECASE)
 
 
 def may_still_be_follow_up_marker(line: str) -> bool:
@@ -61,14 +62,16 @@ def parse_follow_ups(items: str) -> tuple[str, ...]:
     Returns:
         At most three distinct questions (case aside), each trimmed and cut to 80 characters, in order. A
         suggestion that would pretend to give the visitor's own details (« Mon prénom et mon téléphone »,
-        « Voici mon e-mail ») is dropped: clicked, it would send those words instead of the details.
+        « Voici mon e-mail ») or that leaves a gap to fill (« Mon métier est [précision] », « Je suis … ») is
+        dropped: clicked, it would send those words as they stand.
     """
     kept: list[str] = []
     for raw in _SEPARATOR.split(items):
         text = " ".join(raw.strip(_TRIMMED).split())[:MAX_FOLLOW_UP_CHARS].strip()
         is_new_question = text.lower() not in {question.lower() for question in kept}
+        has_gap_to_fill = _GAP_TO_FILL.search(raw) is not None
 
-        if text and is_new_question and not _FAKE_VISITOR_DETAILS_SUGGESTION.match(text):
+        if text and is_new_question and not has_gap_to_fill and not _FAKE_VISITOR_DETAILS_SUGGESTION.match(text):
             kept.append(text)
         if len(kept) == MAX_FOLLOW_UPS:
             break

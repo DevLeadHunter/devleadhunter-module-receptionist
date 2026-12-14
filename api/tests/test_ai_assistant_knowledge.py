@@ -83,13 +83,21 @@ def test_render_system_prompt_grounds_on_knowledge() -> None:
 
 
 def test_render_system_prompt_forbids_sending_and_markdown_links() -> None:
-    """The prompt says the assistant sends nothing itself and writes a web address as is, never as a Markdown link."""
+    """The prompt says the assistant sends nothing itself and never writes a web address as a Markdown link."""
     kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
     prompt = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa")
 
     assert "Tu n'envoies jamais rien toi-même" in prompt
     assert "jamais au format Markdown" in prompt
     assert "propose que Cabinet Meyer rappelle" in prompt
+
+
+def test_render_system_prompt_writes_a_web_address_whole_with_https() -> None:
+    """The prompt asks for « https:// » in front of an address the business's pages write without it."""
+    kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
+    prompt = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa")
+
+    assert "écris-la en entier dans ta réponse, avec « https:// » devant même là où les informations" in prompt
 
 
 def test_render_system_prompt_forbids_placeholder_details_and_a_callback_date() -> None:

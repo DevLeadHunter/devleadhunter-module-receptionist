@@ -62,7 +62,7 @@ def test_the_questions_are_distinct_trimmed_and_bounded() -> None:
         "Un devis ?",
         "Encore",
     )
-    assert parse_follow_ups("x" * 100)[0] == "x" * 80
+    assert parse_follow_ups("a" * 100)[0] == "a" * 80
     assert may_still_be_follow_up_marker("§SU") and may_still_be_follow_up_marker("**suite")
     assert not may_still_be_follow_up_marker("Nous ") and not may_still_be_follow_up_marker("Suivant")
 
@@ -78,6 +78,19 @@ def test_a_suggestion_that_pretends_to_give_the_visitors_details_is_dropped() ->
         "Mon nom de domaine",
         "Laisser mes coordonnées",
         "Mon projet de site",
+    )
+
+
+def test_a_suggestion_with_a_gap_to_fill_is_dropped() -> None:
+    """Clicked as it stands, « Mon métier est [précision] » would send the gap itself."""
+    assert parse_follow_ups("Mon métier est [précision] | Vos tarifs ? | <votre ville> | Je suis XXX") == (
+        "Vos tarifs ?",
+    )
+    assert parse_follow_ups(
+        "Mon métier est … | Je suis ___ | ___ personnes | Un devis à {ville} | Prendre rendez-vous"
+    ) == ("Prendre rendez-vous",)
+    assert parse_follow_ups("Et ensuite… | Mon métier est... | Je suis [artisan / commerçant] | Plutôt le matin") == (
+        "Plutôt le matin",
     )
 
 
@@ -179,6 +192,14 @@ def test_the_system_prompt_asks_for_the_trailing_line_and_for_lists_when_enumera
     assert prompt.rstrip().endswith("2 ou 3 suggestions qui suivent exactement ce que tu viens de dire.")
     assert "UNE ligne par élément commençant par « - »" in prompt
     assert "liste à puces" not in prompt
+
+
+def test_the_system_prompt_asks_for_suggestions_the_visitor_can_send_as_they_stand() -> None:
+    """A chip is sent as it stands: the prompt forbids a gap to fill and turns a free answer into other chips."""
+    prompt = ai_assistant_knowledge_builder.render_system_prompt(_KB, assistant_name="Sofia")
+
+    assert "Chaque suggestion est une phrase complète qu'il peut envoyer telle quelle, jamais un trou" in prompt
+    assert "quand la réponse à ta question est libre (son métier), propose plutôt" in prompt
 
 
 def test_past_suggestions_go_back_to_the_model_as_the_marker_it_wrote() -> None:

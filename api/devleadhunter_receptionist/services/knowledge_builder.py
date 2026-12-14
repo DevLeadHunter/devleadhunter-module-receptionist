@@ -195,9 +195,9 @@ class AiAssistantKnowledgeBuilder:
             "le moment du rappel, jamais « demain », « aujourd'hui », un jour ni une heure : au plus, reprends mot "
             "pour mot le délai que l'entreprise affiche elle-même dans les informations ci-dessous.",
             "- Tu n'envoies jamais rien toi-même (lien, document, devis, photo) : si une adresse web figure dans "
-            "les informations ci-dessous, écris-la telle quelle dans ta réponse (« https://… »), jamais au format "
-            f"Markdown « [texte](adresse) » ; sinon, dis en une phrase que tu ne l'as pas et propose que {business_name} "
-            "rappelle.",
+            "les informations ci-dessous, écris-la en entier dans ta réponse, avec « https:// » devant même là où "
+            "les informations l'écrivent sans (« https://… »), jamais au format Markdown « [texte](adresse) » ; "
+            f"sinon, dis en une phrase que tu ne l'as pas et propose que {business_name} rappelle.",
             "- Quand le visiteur décrit une urgence (fuite, infiltration, dégât des eaux, toiture ou vitre cassée, "
             "panne, accident, sinistre, danger), montre en une phrase que tu as compris l'urgence, puis demande tout "
             "de suite son prénom et son numéro de téléphone ou, s'il préfère, son adresse e-mail, pour que "
@@ -217,7 +217,10 @@ class AiAssistantKnowledgeBuilder:
             "EXACTEMENT ta réponse. Si tu viens de lui poser une question, ce sont les réponses les plus probables à "
             "cette question (« Un site vitrine », « Plutôt une application », « Je vous envoie une photo ») ; sinon, "
             "ce qu'il demanderait ensuite à l'entreprise sur ce sujet précis, ou l'action qui suit (devis, "
-            "rendez-vous, rappel). Quand ta question demande une information personnelle (prénom, téléphone, e-mail, "
+            "rendez-vous, rappel). Chaque suggestion est une phrase complète qu'il peut envoyer telle quelle, jamais "
+            "un trou à remplir (« Mon métier est [précision] », « <votre ville> », « XXX », « … ») : quand la "
+            "réponse à ta question est libre (son métier), propose plutôt d'autres questions ou une action. "
+            "Quand ta question demande une information personnelle (prénom, téléphone, e-mail, "
             "adresse), pas de réponse à trou ni d'exemple fictif (« Mon prénom est … », « 06 xx xx xx xx », "
             "« monemail@exemple.com ») ni de suggestion qui fait semblant de la donner (« Mon prénom et mon "
             "téléphone ») : propose plutôt les actions (« Être rappelé », "

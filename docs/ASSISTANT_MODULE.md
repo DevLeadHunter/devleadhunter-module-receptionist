@@ -1282,7 +1282,9 @@ vérifié ouvert sur desktop et mobile. Modèles d'e-mail du module en prod : 34
   coordonnées de l'entreprise, ou par une demande déjà déposée dans sa session) ; sans cela, le prompt lui interdit de
   dire que la demande est transmise. Depuis le 14/12, un numéro qu'on ne peut pas composer tel quel (sans indicatif),
   donné en réponse à une demande de téléphone ou d'e-mail, est gardé comme demande « … (numéro à vérifier) », sans
-  confirmation au visiteur, et ne compte pas comme contact.
+  confirmation au visiteur, et ne compte pas comme contact. `parse_follow_ups` écarte aussi une suggestion à trou
+  (« Mon métier est [précision] », « … »), et le serveur met « https:// » devant l'adresse d'un lien Markdown écrite
+  sans (`add_missing_https_to_markdown_links`) : le widget ne fait un lien que d'une adresse en http(s).
 - **Photo dans le journal.** `ai_assistant_messages.photo_url` (migration `add_ai_assistant_messages_photo_url`),
   posé par `record_turn(visitor_photo_url=…)` depuis le chemin photo, mis à NULL par la purge des photos. Exposé dans
   les conversations et la transcription d'une demande ; le dashboard montre la vignette, agrandie dans

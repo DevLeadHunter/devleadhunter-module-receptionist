@@ -74,6 +74,26 @@ def clean_model_text(text: str) -> str:
     return _CONTROL_CHARS.sub("", text)
 
 
+_MARKDOWN_LINK_WITHOUT_SCHEME = re.compile(
+    r"\[(?P<label>[^\]\n]*)\]\((?P<address>(?:[^\W_][\w-]*\.)+"
+    r"(?!(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|webp|txt|csv)\b)[^\W\d_]{2,}(?:[/?#][^\s()<>]*)?)\)",
+    re.IGNORECASE,
+)
+
+
+def add_missing_https_to_markdown_links(reply: str) -> str:
+    """
+    A reply whose Markdown links written without « https:// » get it, so the widget can make links of them.
+
+    Args:
+        reply: The reply as the visitor will read it.
+
+    Returns:
+        The same reply; only a link whose address is a bare domain (« [Réserver](exemple.fr/rdv) ») changes.
+    """
+    return _MARKDOWN_LINK_WITHOUT_SCHEME.sub(lambda link: f"[{link['label']}](https://{link['address']})", reply)
+
+
 @dataclass(frozen=True)
 class ChatAnswer:
     """The reply as the visitor reads it, the question it flagged as unanswerable, the questions it offers next."""
@@ -162,6 +182,7 @@ class AiAssistantChatService:
         )
         reply, question = MissingInfoMarker.split(clean_model_text(raw or ""))
         reply, follow_ups = FollowUpMarker.split(reply)
+        reply = add_missing_https_to_markdown_links(reply)
         return ChatAnswer(
             reply=reply or _FALLBACK_REPLY,
             unanswered_question=self._question_to_file(reply, question, turns),
@@ -222,7 +243,7 @@ class AiAssistantChatService:
         text = follow_ups.feed(marker.finish()) + follow_ups.finish()
         if text:
             yield ChatDelta(text=text)
-        reply = follow_ups.reply
+        reply = add_missing_https_to_markdown_links(follow_ups.reply)
         if not reply:
             yield ChatDelta(text=_FALLBACK_REPLY)
         yield ChatDelta(
