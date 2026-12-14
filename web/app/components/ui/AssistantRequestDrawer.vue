@@ -110,6 +110,11 @@
           <section v-else class="flex flex-col gap-2 border-t border-[var(--app-line-soft)] pt-4">
             <h3 class="app-label !text-[0.6rem]">Conversation</h3>
             <p v-if="isLoadingTranscript" class="text-muted text-sm">Chargement…</p>
+            <AssistantLoadFailure
+              v-else-if="hasTranscriptLoadFailed"
+              message="Conversation indisponible pour le moment."
+              @retry="loadTranscript(request.id)"
+            />
             <p v-else-if="transcript.length === 0" class="text-muted text-sm">
               Le visiteur a laissé ses coordonnées sans écrire à l'assistant.
             </p>
@@ -221,6 +226,7 @@ import type { Prospect } from '~/types'
 import type { UseToastReturn } from '~/types/Composables'
 import type { UiAssistantRequestDrawerEmits, UiAssistantRequestDrawerProps } from '../../types/UiAssistantRequestDrawer'
 import { computed, ref, watch } from 'vue'
+import AssistantLoadFailure from '../ai-assistants/AssistantLoadFailure.vue'
 import { AiAssistantService } from '../../services/aiAssistantService'
 import { ProspectsService } from '~/services/prospectsService'
 import { useToast } from '~/composables/useToast'
@@ -260,6 +266,7 @@ const TYPE_ICONS: Record<string, string> = {
 
 const transcript: Ref<AiAssistantTranscriptLine[]> = ref([])
 const loadingRequestId: Ref<number | null> = ref(null)
+const hasTranscriptLoadFailed: Ref<boolean> = ref(false)
 const isSaving: Ref<boolean> = ref(false)
 const note: Ref<string> = ref('')
 /** Index of the photo shown full screen, null when the lightbox is closed. */
@@ -308,11 +315,18 @@ function isShowing(requestId: number): boolean {
  */
 async function loadTranscript(requestId: number): Promise<void> {
   loadingRequestId.value = requestId
+  hasTranscriptLoadFailed.value = false
   try {
     const detail: AiAssistantRequestDetail = await AiAssistantService.getRequest(requestId)
-    if (isShowing(requestId)) transcript.value = detail.transcript
+
+    if (isShowing(requestId)) {
+      transcript.value = detail.transcript
+      hasTranscriptLoadFailed.value = false
+    }
   } catch {
-    if (isShowing(requestId)) transcript.value = []
+    if (isShowing(requestId)) {
+      hasTranscriptLoadFailed.value = true
+    }
   } finally {
     if (loadingRequestId.value === requestId) loadingRequestId.value = null
   }

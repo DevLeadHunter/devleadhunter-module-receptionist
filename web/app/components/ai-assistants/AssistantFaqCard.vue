@@ -13,6 +13,13 @@
 
     <UiLoader v-if="isLoading" label="Chargement des questions…" />
 
+    <AssistantLoadFailure
+      v-else-if="hasLoadFailed"
+      class="px-5 py-4"
+      message="Questions indisponibles pour le moment."
+      @retry="load"
+    />
+
     <p
       v-else-if="unanswered.length === 0 && faq.length === 0"
       class="px-5 py-8 text-center text-sm text-[var(--app-ink-soft)]"
@@ -133,6 +140,7 @@ import { onMounted, ref, watch } from 'vue'
 import type { AiAssistantFaqEntry, AiAssistantFaqResponse, AiAssistantUnansweredEntry } from '../../types/AiAssistant'
 import type { AssistantFaqCardProps } from '../../types/AssistantFaqCard'
 import type { UseToastReturn } from '~/types/Composables'
+import AssistantLoadFailure from './AssistantLoadFailure.vue'
 import { AiAssistantService } from '../../services/aiAssistantService'
 import { useToast } from '~/composables/useToast'
 
@@ -153,6 +161,7 @@ const toast: UseToastReturn = useToast()
 const unanswered: Ref<AiAssistantUnansweredEntry[]> = ref([])
 const faq: Ref<AiAssistantFaqEntry[]> = ref([])
 const isLoading: Ref<boolean> = ref(true)
+const hasLoadFailed: Ref<boolean> = ref(false)
 const isSaving: Ref<boolean> = ref(false)
 /** The question being answered, as its position in the list; none when -1. */
 const answeringIndex: Ref<number> = ref(-1)
@@ -177,10 +186,13 @@ function applyResponse(response: AiAssistantFaqResponse): void {
  */
 async function load(): Promise<void> {
   isLoading.value = true
+  hasLoadFailed.value = false
+  unanswered.value = []
+  faq.value = []
   try {
     applyResponse(await AiAssistantService.getFaq(props.assistantId))
   } catch {
-    toast.error('Les questions ne se chargent pas pour le moment.')
+    hasLoadFailed.value = true
   } finally {
     isLoading.value = false
   }

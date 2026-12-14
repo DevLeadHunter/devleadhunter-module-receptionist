@@ -16,6 +16,11 @@
 
         <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <p v-if="isLoading" class="text-muted text-sm">Chargement…</p>
+          <AssistantLoadFailure
+            v-else-if="hasLoadFailed"
+            message="Conversations indisponibles pour le moment."
+            @retry="loadConversations(assistant.id)"
+          />
           <p v-else-if="conversations.length === 0" class="text-muted text-sm leading-relaxed">
             Aucune conversation pour le moment. Chaque échange d'un visiteur avec {{ assistant.assistant_name }}
             apparaîtra ici (les 20 dernières, conservées 90 jours).
@@ -85,6 +90,7 @@ import type {
   UiAssistantConversationsDrawerProps,
 } from '../../types/UiAssistantConversationsDrawer'
 import { computed, ref, watch } from 'vue'
+import AssistantLoadFailure from '../ai-assistants/AssistantLoadFailure.vue'
 import { AiAssistantService } from '../../services/aiAssistantService'
 import { languageCodeLabel } from '../../utils/aiAssistantLabels'
 import { formatNumericDateTime } from '~/utils/date'
@@ -107,9 +113,12 @@ const props: UiAssistantConversationsDrawerProps = defineProps({
 const emit: EmitFn<UiAssistantConversationsDrawerEmits> = defineEmits<UiAssistantConversationsDrawerEmits>()
 
 const conversations: Ref<AiAssistantConversation[]> = ref([])
-const isLoading: Ref<boolean> = ref(false)
+const loadingAssistantId: Ref<number | null> = ref(null)
+const hasLoadFailed: Ref<boolean> = ref(false)
 /** Index of the photo shown full screen, null when the lightbox is closed. */
 const lightboxIndex: Ref<number | null> = ref(null)
+
+const isLoading: ComputedRef<boolean> = computed((): boolean => loadingAssistantId.value !== null)
 
 /** Every photo of the listed conversations, in reading order, so the lightbox can step through them. */
 const lightboxPhotos: ComputedRef<string[]> = computed((): string[] =>
@@ -121,19 +130,37 @@ const lightboxPhotos: ComputedRef<string[]> = computed((): string[] =>
 )
 
 /**
+ * Whether a reply still belongs to the drawer on screen: not closed, not switched to another assistant meanwhile.
+ * @param assistantId - The assistant the call was made for.
+ * @returns True when the reply may update the drawer.
+ */
+function isShowing(assistantId: number): boolean {
+  return props.open && props.assistant?.id === assistantId
+}
+
+/**
  * Load the assistant's latest conversations.
  * @param assistantId - The assistant whose journal to show.
  * @returns A promise resolved once the list is loaded.
  */
 async function loadConversations(assistantId: number): Promise<void> {
-  isLoading.value = true
+  loadingAssistantId.value = assistantId
+  hasLoadFailed.value = false
   try {
     const response: AiAssistantConversationsResponse = await AiAssistantService.listConversations(assistantId)
-    conversations.value = response.conversations
+
+    if (isShowing(assistantId)) {
+      conversations.value = response.conversations
+      hasLoadFailed.value = false
+    }
   } catch {
-    conversations.value = []
+    if (isShowing(assistantId)) {
+      hasLoadFailed.value = true
+    }
   } finally {
-    isLoading.value = false
+    if (loadingAssistantId.value === assistantId) {
+      loadingAssistantId.value = null
+    }
   }
 }
 

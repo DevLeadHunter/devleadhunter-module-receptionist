@@ -154,13 +154,11 @@
             </section>
           </template>
 
-          <div v-else-if="hasLoadFailed" class="flex flex-col items-start gap-2">
-            <p class="text-muted text-sm">Sources indisponibles pour le moment.</p>
-            <button type="button" class="btn-secondary h-8 text-xs" @click="assistant && loadSources(assistant.id)">
-              <UIcon name="i-lucide-refresh-cw" class="mr-1 h-3.5 w-3.5" />
-              Réessayer
-            </button>
-          </div>
+          <AssistantLoadFailure
+            v-else-if="hasLoadFailed"
+            message="Sources indisponibles pour le moment."
+            @retry="assistant && loadSources(assistant.id)"
+          />
         </div>
       </div>
     </Transition>
@@ -189,6 +187,7 @@ import type { UseToastReturn } from '~/types/Composables'
 import type { UiAssistantSourcesDrawerEmits, UiAssistantSourcesDrawerProps } from '../../types/UiAssistantSourcesDrawer'
 import type { UiConfirmModalHandle } from '~/types/UiConfirmModal'
 import { computed, ref, watch } from 'vue'
+import AssistantLoadFailure from '../ai-assistants/AssistantLoadFailure.vue'
 import { AiAssistantService } from '../../services/aiAssistantService'
 import { useToast } from '~/composables/useToast'
 import { formatNumericDateTime } from '~/utils/date'
