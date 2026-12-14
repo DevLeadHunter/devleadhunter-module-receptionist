@@ -33,13 +33,25 @@ class AiAssistantDailyMessageCap:
     """Counts an assistant's visitor messages of the day, words the capped reply and alerts the operator once."""
 
     CAPPED_REPLIES: ClassVar[dict[AiAssistantWidgetLanguage, str]] = {
-        AiAssistantWidgetLanguage.FR: "{name} ne peut plus répondre aujourd'hui : laissez votre numéro, {business} vous rappelle.",
-        AiAssistantWidgetLanguage.NL: "{name} kan vandaag niet meer antwoorden: laat uw nummer achter, {business} belt u terug.",
-        AiAssistantWidgetLanguage.EN: "{name} can't answer any more today: leave your number and {business} will call you back.",
-        AiAssistantWidgetLanguage.DE: (
-            "{name} kann heute nicht mehr antworten: Hinterlassen Sie Ihre Nummer, {business} ruft Sie zurück."
+        AiAssistantWidgetLanguage.FR: (
+            "{name} ne peut plus répondre aujourd'hui : laissez votre numéro de téléphone ou votre adresse e-mail, "
+            "{business} vous recontacte."
         ),
-        AiAssistantWidgetLanguage.LB: "{name} kann haut net méi äntweren: loosst Är Nummer do, {business} rifft Iech zréck.",
+        AiAssistantWidgetLanguage.NL: (
+            "{name} kan vandaag niet meer antwoorden: laat uw telefoonnummer of e-mailadres achter, {business} neemt "
+            "contact met u op."
+        ),
+        AiAssistantWidgetLanguage.EN: (
+            "{name} can't answer any more today: leave your phone number or email and {business} will get back to you."
+        ),
+        AiAssistantWidgetLanguage.DE: (
+            "{name} kann heute nicht mehr antworten: Hinterlassen Sie Ihre Telefonnummer oder E-Mail-Adresse, "
+            "{business} meldet sich bei Ihnen."
+        ),
+        AiAssistantWidgetLanguage.LB: (
+            "{name} kann haut net méi äntweren: loosst Är Telefonsnummer oder E-Mail-Adress do, {business} mellt sech "
+            "bei Iech."
+        ),
     }
 
     @staticmethod
@@ -120,7 +132,7 @@ class AiAssistantDailyMessageCap:
             language: The widget language.
 
         Returns:
-            The fixed reply, asking for a number to call back.
+            The fixed reply, asking for a phone number or an email.
         """
         widget_language = AiAssistantWidgetLanguage.from_code(language) or AiAssistantWidgetLanguage.FR
         business = BusinessCard.of(assistant).name

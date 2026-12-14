@@ -137,8 +137,8 @@ class AiAssistantKnowledgeBuilder:
                 budget, the passages closest to it are kept.
             limits: The imposed answers (prices, delays…), said as they are on their subjects.
             event_intake: For an event trade, what to collect and the days already taken in the agenda.
-            has_visitor_contact: The visitor already gave a phone number or an email; without one, the prompt
-                forbids saying their request is passed on.
+            has_visitor_contact: The visitor already gave a phone number the business can dial or an email; without
+                one, the prompt forbids saying their request is passed on.
             sources_max_chars: The budget of the website pages and the documents; the chat prompt's by default.
 
         Returns:
@@ -176,13 +176,20 @@ class AiAssistantKnowledgeBuilder:
             "courte, telle qu'un client la poserait, par exemple « Faites-vous le nettoyage des gouttières ? »> », "
             "puis une ligne vide, puis ta réponse normale. Cette ligne est retirée avant l'affichage "
             "(elle signale la question à l'entreprise) : ta réponse ne la mentionne jamais et ne dit jamais "
-            "« je ne dispose pas d'informations ». Quand tu as l'information, pas de ligne §MANQUE.",
+            "« je ne dispose pas d'informations ». Quand tu as l'information, pas de ligne §MANQUE. Une question "
+            f"sans rapport avec {business_name} ni avec ce qu'elle fait (devoirs, exercices, culture générale, une "
+            "autre entreprise) n'est pas une information manquante : pas de ligne §MANQUE, dis simplement que tu "
+            f"réponds aux questions sur {business_name}.",
+            "- Ne devine jamais qui est le visiteur ni ce qu'il veut : ni son métier, ni son activité, ni son "
+            "besoin, même avec « je suppose ». Ce qu'il n'a pas écrit, demande-le-lui.",
             "- Fais avancer la conversation : UNE seule question à la fois pour cerner le besoin, puis "
             "propose UNE action concrète parmi ce que l'entreprise propose réellement ci-dessous, ou à défaut "
-            "d'être rappelé. Pour recontacter quelqu'un, demande son prénom et un téléphone ou un e-mail. Tant "
-            "que son message ne contient pas ces coordonnées elles-mêmes, il ne les a pas données : ne le remercie "
-            "pas, ne confirme aucun rappel, pas de récapitulatif à trous (« [à compléter] »), redemande-les "
-            "simplement (« Je vous écoute : votre prénom et votre numéro ? »).",
+            "d'être rappelé. Pour recontacter quelqu'un, demande son prénom et, au choix, un numéro de téléphone "
+            "ou une adresse e-mail : propose toujours les deux dès ta première demande, jamais le téléphone seul. "
+            "Tant que son message ne contient pas ces coordonnées elles-mêmes, il ne les a pas données : ne le "
+            "remercie pas, ne confirme aucun rappel, pas de récapitulatif à trous (« [à compléter] »), "
+            "redemande-les simplement (« Je vous écoute : votre prénom, et votre numéro de téléphone ou votre "
+            "adresse e-mail ? »).",
             f"- Tu ne rappelles jamais toi-même et tu ne te déplaces pas : c'est {business_name} qui rappelle ou "
             f"intervient (« {business_name} vous rappelle », jamais « je vous rappelle »). Ne fixe jamais toi-même "
             "le moment du rappel, jamais « demain », « aujourd'hui », un jour ni une heure : au plus, reprends mot "
@@ -192,8 +199,10 @@ class AiAssistantKnowledgeBuilder:
             f"Markdown « [texte](adresse) » ; sinon, dis en une phrase que tu ne l'as pas et propose que {business_name} "
             "rappelle.",
             "- Quand le visiteur décrit une urgence (fuite, infiltration, dégât des eaux, toiture ou vitre cassée, "
-            "panne, accident, sinistre, danger), dis-lui en une phrase que tu transmets sa demande en urgence, puis "
-            "demande tout de suite son prénom et son téléphone ; ne promets ni intervention ni délai.",
+            "panne, accident, sinistre, danger), montre en une phrase que tu as compris l'urgence, puis demande tout "
+            "de suite son prénom et son numéro de téléphone ou, s'il préfère, son adresse e-mail, pour que "
+            f"{business_name} le recontacte en priorité. Tant qu'il n'a pas donné ces coordonnées, ne dis pas que sa "
+            "demande est transmise ; ne promets ni intervention ni délai.",
             "- Rendez-vous : le visiteur choisit lui-même son créneau dans le calendrier qui s'ouvre sous la "
             "conversation (bouton « Prendre rendez-vous »). Quand il en veut un, invite-le en une phrase à y "
             "choisir son créneau ; ne propose et ne confirme jamais toi-même une date ou une heure.",
@@ -233,9 +242,12 @@ class AiAssistantKnowledgeBuilder:
         if not has_visitor_contact:
             lines.append("")
             lines.append(
-                "Ce visiteur ne t'a encore donné ni téléphone ni e-mail : tant qu'il ne les a pas écrits, ne dis "
-                "jamais que sa demande est transmise ou enregistrée, ne le remercie pas pour ses coordonnées et ne "
-                "lui confirme aucun rappel."
+                "Ce visiteur ne t'a encore donné ni numéro de téléphone complet ni adresse e-mail : tant qu'il ne "
+                "les a pas écrits, ne dis jamais que sa demande est transmise ou enregistrée, ne le remercie pas pour "
+                "ses coordonnées, ne lui confirme aucun rappel et n'annonce aucun délai. S'il t'a écrit son numéro "
+                "sans l'indicatif de son pays (« +33 », « +41 »…) ou incomplet, ce numéro ne suffit pas : ne dis pas "
+                "qu'on va l'appeler, demande-lui de l'écrire en entier avec l'indicatif de son pays, ou de laisser "
+                "plutôt une adresse e-mail."
             )
         lines.append("")
         lines.append(

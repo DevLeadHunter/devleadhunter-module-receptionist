@@ -78,6 +78,28 @@ def test_an_assistant_notification_about_a_prospect_points_to_it(
     assert (entry["entity_type"], entry["entity_id"]) == ("prospect", 5)
 
 
+def test_a_request_notification_opens_the_request_and_its_conversation(
+    db: Session, written: dict[str, list[dict[str, Any]]]
+) -> None:
+    """A saved request's notification opens it in the requests page; without a saved request, it opens the prospect."""
+    details: dict[str, Any] = {"lead_name": "Julie Roux", "need": "Fuite sous l'évier"}
+
+    asyncio.run(
+        receptionist_notifications.notify_assistant_lead(
+            db, user_id=7, prospect_id=5, fallback_name="Garage Martin", request_id=42, **details
+        )
+    )
+    asyncio.run(
+        receptionist_notifications.notify_assistant_lead(
+            db, user_id=7, prospect_id=5, fallback_name="Garage Martin", **details
+        )
+    )
+
+    filed, unsaved = written["push"]
+    assert filed["url"] == "/dashboard/ai-assistants/requests?open=42"
+    assert unsaved["url"] == "/dashboard/my-prospects?open=5"
+
+
 def test_a_receptionist_sms_push_names_its_module(db: Session, written: dict[str, list[dict[str, Any]]]) -> None:
     asyncio.run(
         notification_service.notify_sms_event(

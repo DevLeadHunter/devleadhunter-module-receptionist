@@ -32,8 +32,8 @@ DEFAULT_LIMITS: tuple[tuple[str, str, str], ...] = (
     (
         "emergency",
         "Urgence hors horaires",
-        "Décrivez-moi le problème et laissez votre numéro : je préviens {business} tout de suite, on vous "
-        "rappelle au plus vite.",
+        "Décrivez-moi le problème, puis laissez votre numéro de téléphone ou votre adresse e-mail : {business} "
+        "vous recontacte en priorité.",
     ),
     (
         "area",

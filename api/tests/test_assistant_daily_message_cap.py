@@ -115,7 +115,8 @@ def test_past_the_cap_the_chat_answers_without_the_model_and_offers_the_form(
     assert len(capped_routes["model"].calls) == 2
     assert capped.daily_limit_reached is True and again.daily_limit_reached is True
     assert capped.reply == (
-        "Sofia ne peut plus répondre aujourd'hui : laissez votre numéro, Toitures Morel vous rappelle."
+        "Sofia ne peut plus répondre aujourd'hui : laissez votre numéro de téléphone ou votre adresse e-mail, "
+        "Toitures Morel vous recontacte."
     )
     # The capped turns stay in the journal: the owner sees what visitors asked meanwhile.
     [conversation] = db.query(AiAssistantConversation).all()
@@ -188,7 +189,10 @@ def test_the_stream_of_a_capped_turn_is_its_closing_event_alone(
 
     assert json.loads(closing[len("data: ") :]) == {
         "done": True,
-        "reply": "Sofia can't answer any more today: leave your number and Toitures Morel will call you back.",
+        "reply": (
+            "Sofia can't answer any more today: leave your phone number or email and Toitures Morel will get back "
+            "to you."
+        ),
         "offer_booking": False,
         "follow_ups": [],
         "daily_limit_reached": True,
@@ -218,14 +222,14 @@ def test_the_capped_reply_speaks_the_widget_language() -> None:
 
     assert reply(assistant, "lb").startswith("Hugo kann haut net méi äntweren")
     assert reply(assistant, "lu") == reply(assistant, "lb")
-    assert reply(assistant, "de").endswith("Garage Martin ruft Sie zurück.")
+    assert reply(assistant, "de").endswith("Garage Martin meldet sich bei Ihnen.")
     assert reply(assistant, "it") == reply(assistant, None) == reply(assistant, "fr")
 
 
 def test_the_capped_reply_names_the_business_as_its_appointment_texts_do() -> None:
     assistant = AiAssistant(business_name="Garage Martin | Carrosserie à Nancy", assistant_name="Hugo")
 
-    assert ai_assistant_daily_message_cap.capped_reply(assistant, "fr").endswith(", Garage Martin vous rappelle.")
+    assert ai_assistant_daily_message_cap.capped_reply(assistant, "fr").endswith(", Garage Martin vous recontacte.")
 
 
 def test_the_migration_adds_the_alert_column_once(monkeypatch: pytest.MonkeyPatch) -> None:

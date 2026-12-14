@@ -140,8 +140,10 @@
 
 <script lang="ts" setup>
 import type { ComputedRef, Ref } from 'vue'
+import type { LocationQueryValue } from 'vue-router'
 import type {
   AiAssistantListResponse,
+  AiAssistantRequestDetail,
   AiAssistantRequestItem,
   AiAssistantRequestsResponse,
   AiAssistantRequestStatus,
@@ -150,10 +152,12 @@ import type {
 import type { AiAssistantRequestFlag } from '../../../types/AiAssistantRequestsPage'
 import type { AssistantRequestMutationNotice } from '../../../types/AssistantDrawerStack'
 import type { UseAssistantDrawerChangesReturn } from '../../../composables/useAssistantDrawerChanges'
+import type { UseToastReturn } from '~/types/Composables'
 import type { SelectFieldOption } from '~/types/SelectField'
 import type { UiFilterTab } from '~/types/UiFilterTabs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { AiAssistantService } from '../../../services/aiAssistantService'
+import { useToast } from '~/composables/useToast'
 import { useDrawerStackStore } from '~/stores/drawerStack'
 import { useAssistantDrawerChanges } from '../../../composables/useAssistantDrawerChanges'
 import { REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS } from '../../../utils/aiAssistantLabels'
@@ -164,6 +168,7 @@ definePageMeta({ layout: 'dashboard', middleware: ['auth', 'ai-assistant-module'
 useSeoMeta({ title: 'Demandes — DevLeadHunter' })
 
 const route: ReturnType<typeof useRoute> = useRoute()
+const toast: UseToastReturn = useToast()
 const drawerStack: ReturnType<typeof useDrawerStackStore> = useDrawerStackStore()
 const { requestChangeCount, latestRequestChange }: UseAssistantDrawerChangesReturn = useAssistantDrawerChanges()
 
@@ -270,6 +275,35 @@ function openRequest(request: AiAssistantRequestItem): void {
 }
 
 /**
+ * Open in its drawer, with its conversation, the request whose id the page link carries in `?open=`.
+ * @returns A promise resolved once the drawer is open, or the request found missing.
+ */
+async function openRequestFromLink(): Promise<void> {
+  const openParam: LocationQueryValue | LocationQueryValue[] | undefined = route.query.open
+  const requestId: number = Number(Array.isArray(openParam) ? openParam[0] : openParam)
+
+  if (!Number.isInteger(requestId) || requestId <= 0) {
+    return
+  }
+
+  const listed: AiAssistantRequestItem | undefined = [...newRequests.value, ...allRequests.value].find(
+    (request: AiAssistantRequestItem): boolean => request.id === requestId,
+  )
+
+  if (listed) {
+    openRequest(listed)
+    return
+  }
+
+  try {
+    const detail: AiAssistantRequestDetail = await AiAssistantService.getRequest(requestId)
+    openRequest(detail.request)
+  } catch {
+    toast.error('Cette demande est introuvable : elle a peut-être été supprimée.')
+  }
+}
+
+/**
  * One line for what the visitor needs: the analyser's summary, else their own words.
  * @param request - The request.
  * @returns The summary, or a fallback for a plain call-back.
@@ -362,7 +396,10 @@ watch(
   },
 )
 
+watch((): LocationQueryValue | LocationQueryValue[] | undefined => route.query.open, openRequestFromLink)
+
 onMounted(async (): Promise<void> => {
   await loadData()
+  await openRequestFromLink()
 })
 </script>

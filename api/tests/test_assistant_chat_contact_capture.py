@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -26,6 +27,7 @@ from devleadhunter_receptionist.schemas.ai_assistant import (
 from devleadhunter_receptionist.services.assistant_service import ai_assistant_service
 from devleadhunter_receptionist.services.chat_contact_capture import AiAssistantChatContactCapture
 from devleadhunter_receptionist.services.chat_service import ChatAnswer
+from devleadhunter_receptionist.services.request_follow_up import ANNOUNCEMENT_GRACE, ai_assistant_request_follow_up
 from models.prospect_db import ProspectDB
 from services.rate_limiter import SlidingWindowRateLimiter
 
@@ -82,6 +84,28 @@ def _chat(
     return asyncio.run(routes.chat_with_assistant(assistant.slug, payload, VISITOR_REQUEST, db))
 
 
+def _answer(
+    db: Session,
+    assistant: AiAssistant,
+    reply: str,
+    content: str,
+    *,
+    session_id: str = "s1",
+    visitor_name: str | None = None,
+) -> Any:
+    """The visitor's message answering the assistant's reply, as the widget sends the conversation."""
+    payload = AiAssistantChatRequest(
+        messages=[
+            AiAssistantChatMessage(role="assistant", content=reply),
+            AiAssistantChatMessage(role="user", content=content),
+        ],
+        session_id=session_id,
+        language="fr",
+        visitor_name=visitor_name,
+    )
+    return asyncio.run(routes.chat_with_assistant(assistant.slug, payload, VISITOR_REQUEST, db))
+
+
 def test_a_phone_or_an_email_in_a_message_is_read_like_the_form_reads_it() -> None:
     read = AiAssistantChatContactCapture.contact_in
 
@@ -112,6 +136,123 @@ def test_dates_hours_figures_and_the_business_contacts_are_never_taken() -> None
         "064219381200",
     ):
         assert read(message, business_contacts=business) is None, message
+
+
+def test_a_number_the_business_cannot_dial_is_told_apart_from_other_figures() -> None:
+    """A number without its country code or missing a pair is found; one dialled as it stands is ``contact_in``'s."""
+    read = AiAssistantChatContactCapture.find_unverified_phone
+    number_missing_a_pair = "06 12 34 56"
+
+    assert read("Paul, 12 34 56 78") == "12 34 56 78"
+    assert read("12-34-56-78 merci") == "12-34-56-78"
+    assert read(f"au {number_missing_a_pair}") == number_missing_a_pair
+    for message in (
+        "Rappelez-moi au 06 12 34 56 78",
+        "Pour la saison 2025 2026",
+        "Le 15 12 2026 à 14h",
+        "Ma carte 4970 1234 5678 9012",
+        "1 23 45 67 890 123 45",
+    ):
+        assert read(message) is None, message
+
+
+def test_a_filed_question_keeps_neither_a_phone_nor_an_email_but_keeps_its_dates() -> None:
+    mask = AiAssistantChatContactCapture.mask_contacts
+
+    assert mask("Vous passez au 06 12 34 56 78 ou à paul@example.com ?") == "Vous passez au … ou à … ?"
+    assert mask("Mon numéro 12 34 56 78, vous faites les toits ?") == "Mon numéro …, vous faites les toits ?"
+    for question in ("Vous êtes ouverts le 01/10/2026 à 14h30 ?", "Vos tarifs 2025 2026 ?", "Le 15 12 2026 ?"):
+        assert mask(question) == question, question
+
+
+def test_a_number_without_its_country_code_is_kept_to_check_and_never_confirmed(
+    db: Session, scheduled: list[int]
+) -> None:
+    """A number without its country code is filed to check, never confirmed, then completed by the full number."""
+    assistant = _assistant(db)
+    asked = "Pour que le cabinet vous rappelle : votre prénom, et votre numéro de téléphone ou votre adresse e-mail ?"
+
+    partial = _answer(db, assistant, asked, "Paul 12 34 56 78", visitor_name="Paul")
+    [request] = db.query(AiAssistantRequest).all()
+    filed = (request.name, request.contact)
+    held = ai_assistant_request_follow_up.unannounced_request_ids(
+        db, now=request.created_at + ANNOUNCEMENT_GRACE + timedelta(seconds=1)
+    )
+    again = _chat(db, assistant, "Vous m'appelez quand ?")
+    completed = _chat(db, assistant, "Pardon : +33 6 12 34 56 78")
+    after = _chat(db, assistant, "Merci !")
+
+    assert partial.captured_contact is None and again.captured_contact is None
+    assert filed == ("Paul", "12 34 56 78 (numéro à vérifier)")
+    assert held == [request.id]
+    assert completed.captured_contact is not None and completed.captured_contact.contact == "+33 6 12 34 56 78"
+    assert after.captured_contact is None
+    db.refresh(request)
+    assert (request.name, request.contact) == ("Paul", "+33 6 12 34 56 78")
+    assert db.query(AiAssistantRequest).count() == 1
+    assert scheduled == [request.id]
+    answer_calls = routes.ai_assistant_chat_service.answer.calls
+    assert [call["has_visitor_contact"] for call in answer_calls] == [False, False, True, True]
+
+
+def test_a_reply_asking_only_for_the_number_keeps_one_to_check(db: Session, scheduled: list[int]) -> None:
+    assistant = _assistant(db)
+
+    _answer(db, assistant, "Laissez-moi votre prénom et votre numéro.", "12 34 56 78")
+
+    [request] = db.query(AiAssistantRequest).all()
+    assert request.contact == "12 34 56 78 (numéro à vérifier)"
+    assert scheduled == []
+
+
+def test_an_answer_naming_the_quote_or_an_existing_customer_still_keeps_its_number_to_check(
+    db: Session, scheduled: list[int]
+) -> None:
+    """« Devis » or « client » blocks a number only when it qualifies it (« devis n° 12345678 »)."""
+    assistant = _assistant(db)
+    asked = "Votre prénom et votre numéro de téléphone ou votre adresse e-mail ?"
+    answers = (
+        "Paul 12 34 56 78 pour le devis",
+        "Je suis déjà client, 12 34 56 78",
+        "Mijn telefoonnummer is 12 34 56 78",
+    )
+
+    for index, content in enumerate(answers):
+        _answer(db, assistant, asked, content, session_id=f"s{index}")
+
+    contacts = [request.contact for request in db.query(AiAssistantRequest).order_by(AiAssistantRequest.id)]
+    assert contacts == ["12 34 56 78 (numéro à vérifier)"] * len(answers)
+
+
+def test_figures_that_are_not_a_contact_are_never_kept_to_check(db: Session, scheduled: list[int]) -> None:
+    """Identifiers, years, long numbers and figures no reply asked for are never kept, nor any after a usable contact."""
+    assistant = _assistant(db)
+    asked = "Votre prénom et votre numéro de téléphone ?"
+    answers = (
+        (asked, "Ma commande 12345678"),
+        (asked, "Mon devis numéro 12345678"),
+        (asked, "Numéro de sinistre 12345678"),
+        (asked, "Numéro client 00012345"),
+        (asked, "Mon numéro de réservation : 12345678"),
+        (asked, "Mijn ordernummer is 12345678"),
+        (asked, "Meine Auftragsnummer ist 12345678"),
+        (asked, "C'est pour la saison 2025 2026"),
+        (asked, "1 23 45 67 890 123 45"),
+        ("Avez-vous le numéro de votre devis ?", "12345678"),
+        ("Je vous rappelle que le cabinet ferme à 18 h.", "12 34 56 78"),
+        ("Quelle est la marque de votre automobile ?", "12 34 56 78"),
+    )
+
+    for index, (reply, content) in enumerate(answers):
+        _answer(db, assistant, reply, content, session_id=f"s{index}")
+    _chat(db, assistant, "Nous serons 12 34 56 78 personnes", session_id="unasked")
+    usable = _chat(db, assistant, "Au 06 12 34 56 78", session_id="usable")
+    other = _answer(db, assistant, asked, "Mon autre numéro : 12 34 56 78", session_id="usable")
+
+    assert usable.captured_contact is not None and other.captured_contact is None
+    assert [(request.session_id, request.contact) for request in db.query(AiAssistantRequest).all()] == [
+        ("usable", "06 12 34 56 78")
+    ]
 
 
 def test_the_chat_files_the_contact_as_the_session_request_and_the_form_then_updates_it(

@@ -142,7 +142,7 @@ async def test_the_answer_carries_the_follow_ups_after_both_markers(monkeypatch:
 
     assert answer == ChatAnswer(
         reply="Je note votre question.",
-        unanswered_question="Livraison ?",
+        unanswered_question="Vous faites la carrosserie ?",
         follow_ups=("Vos horaires ?", "Prendre rendez-vous"),
     )
 

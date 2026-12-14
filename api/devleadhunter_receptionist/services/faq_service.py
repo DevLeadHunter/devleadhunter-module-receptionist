@@ -2,7 +2,7 @@
 The questions an assistant could not answer, and the FAQ the business writes to answer them.
 
 Both live in ``AiAssistant.knowledge_json`` (``unanswered`` and ``faq``): the prompt reads the FAQ straight from
-the knowledge, no table needed. An unanswered question comes from the « §MANQUE: » line of a reply
+the knowledge, no table needed. An unanswered question is the visitor's message a « §MANQUE: » line flagged
 (``missing_info_marker``); asked again it counts up instead of piling up, and answered in the FAQ it leaves the list.
 """
 
@@ -119,7 +119,7 @@ class AiAssistantFaqService:
         Args:
             db: Active database session.
             assistant: The assistant.
-            question: The visitor's question, as the reply's marker reformulated it.
+            question: The visitor's own message the reply could not answer.
 
         Raises:
             ValueError: The question is empty.

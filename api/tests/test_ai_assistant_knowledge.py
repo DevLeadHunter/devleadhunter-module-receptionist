@@ -103,16 +103,62 @@ def test_render_system_prompt_forbids_placeholder_details_and_a_callback_date() 
 
 
 def test_render_system_prompt_forbids_passing_on_a_request_before_the_visitor_gave_a_contact() -> None:
-    """Without the visitor's phone or email, the prompt says their request cannot be passed on yet."""
+    """Without a phone the business can dial or an email, the prompt forbids passing the request on or a call back."""
     kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
     without_contact = ai_assistant_knowledge_builder.render_system_prompt(
         kb, assistant_name="Léa", has_visitor_contact=False
     )
     with_contact = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa")
 
-    assert "Ce visiteur ne t'a encore donné ni téléphone ni e-mail" in without_contact
+    assert "Ce visiteur ne t'a encore donné ni numéro de téléphone complet ni adresse e-mail" in without_contact
+    assert "ne lui confirme aucun rappel et n'annonce aucun délai" in without_contact
     assert "Ce visiteur ne t'a encore donné" not in with_contact
     assert without_contact.rstrip().endswith("2 ou 3 suggestions qui suivent exactement ce que tu viens de dire.")
+
+
+def test_render_system_prompt_asks_again_for_a_number_written_without_its_country_code() -> None:
+    """Before a usable contact, a number without its country code is asked again in full, or an email instead."""
+    kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
+    prompt = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa", has_visitor_contact=False)
+
+    assert "demande-lui de l'écrire en entier avec l'indicatif de son pays" in prompt
+
+
+def test_render_system_prompt_offers_a_phone_or_an_email_from_the_first_ask() -> None:
+    """The first time the assistant asks for a way to reach the visitor, it offers a phone or an email."""
+    kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
+    prompt = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa")
+
+    assert "propose toujours les deux dès ta première demande, jamais le téléphone seul" in prompt
+    assert "« Je vous écoute : votre prénom, et votre numéro de téléphone ou votre adresse e-mail ? »" in prompt
+    assert "votre prénom et votre numéro ? »" not in prompt
+
+
+def test_render_system_prompt_never_says_an_urgency_is_passed_on_before_a_contact() -> None:
+    """An urgency asks for a phone or an email first, and is never said to be passed on before."""
+    kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
+    prompt = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa")
+
+    assert "son prénom et son numéro de téléphone ou, s'il préfère, son adresse e-mail" in prompt
+    assert "Tant qu'il n'a pas donné ces coordonnées, ne dis pas que sa demande est transmise" in prompt
+    assert "que tu transmets sa demande en urgence" not in prompt
+
+
+def test_render_system_prompt_never_guesses_the_visitor_trade_or_need() -> None:
+    """What the visitor did not write (their trade, their need) is asked, never guessed."""
+    kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
+    prompt = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa")
+
+    assert "Ne devine jamais qui est le visiteur ni ce qu'il veut : ni son métier" in prompt
+
+
+def test_render_system_prompt_files_no_off_topic_question_as_missing_information() -> None:
+    """A question unrelated to the business gets no « §MANQUE: » line, only a reminder of what the assistant answers."""
+    kb = ai_assistant_knowledge_builder.build_knowledge(business_name="Cabinet Meyer", enrichment=None)
+    prompt = ai_assistant_knowledge_builder.render_system_prompt(kb, assistant_name="Léa")
+
+    assert "sans rapport avec Cabinet Meyer ni avec ce qu'elle fait" in prompt
+    assert "pas de ligne §MANQUE, dis simplement que tu réponds aux questions sur Cabinet Meyer." in prompt
 
 
 def test_render_system_prompt_flags_missing_hours() -> None:

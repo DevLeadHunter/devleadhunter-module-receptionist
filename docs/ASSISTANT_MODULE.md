@@ -1232,8 +1232,9 @@ Léo a demandé de livrer tous les axes proposés après le cinquième passage, 
 - **Filet sous le marqueur `§MANQUE:`.** Si le modèle l'oublie mais avoue ne pas savoir (« je ne sais pas », « je ne
   dispose pas », « I don't know », « ik weet het niet », « ich weiß nicht »…), la question du visiteur est classée
   telle quelle (`missing_info_marker.admits_ignorance`, `filed_question`, `chat_service._question_to_file`). Le flux
-  n'est plus retenu 120 caractères : il part dès que la première ligne ne peut plus être le marqueur. La question
-  classée est demandée au modèle sous la forme d'une question de client (« Faites-vous le nettoyage des gouttières ? »).
+  n'est plus retenu 120 caractères : il part dès que la première ligne ne peut plus être le marqueur. Depuis le 14/12,
+  la question classée est toujours le message du visiteur, même avec le marqueur, où le modèle écrivait parfois sa
+  propre relance ; ses téléphones et e-mails y sont remplacés par « … ».
 - **Test en conditions réelles.** Le loader de prod injecté sur le vrai `dibodev.fr` (desktop et mobile) : le
   lanceur s'affiche en bas à droite, rien ne le recouvre, aucune erreur de sécurité (le site n'a pas de CSP).
   En local, un prospect « Dibodev » (site, téléphone et e-mail de test de Léo) a reçu sa réceptionniste (Léa) :
@@ -1279,7 +1280,9 @@ vérifié ouvert sur desktop et mobile. Modèles d'e-mail du module en prod : 34
   une heure) : au plus le délai que l'entreprise affiche elle-même. Avant d'appeler le modèle, la route du chat
   regarde si le visiteur a déjà donné un téléphone ou un e-mail (`has_visitor_contact` : dans un de ses messages, hors
   coordonnées de l'entreprise, ou par une demande déjà déposée dans sa session) ; sans cela, le prompt lui interdit de
-  dire que la demande est transmise.
+  dire que la demande est transmise. Depuis le 14/12, un numéro qu'on ne peut pas composer tel quel (sans indicatif),
+  donné en réponse à une demande de téléphone ou d'e-mail, est gardé comme demande « … (numéro à vérifier) », sans
+  confirmation au visiteur, et ne compte pas comme contact.
 - **Photo dans le journal.** `ai_assistant_messages.photo_url` (migration `add_ai_assistant_messages_photo_url`),
   posé par `record_turn(visitor_photo_url=…)` depuis le chemin photo, mis à NULL par la purge des photos. Exposé dans
   les conversations et la transcription d'une demande ; le dashboard montre la vignette, agrandie dans

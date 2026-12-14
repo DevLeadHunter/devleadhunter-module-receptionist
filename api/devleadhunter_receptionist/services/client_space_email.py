@@ -102,7 +102,7 @@ class AiAssistantClientSpaceEmail:
         plural = "s" if count > 1 else ""
         items_html = "".join(
             '<li style="margin:0 0 8px">'
-            f"<strong>{html.escape(question.question)}</strong>"
+            f"<strong>« {html.escape(question.question)} »</strong>"
             + (f' <span style="color:#6b6257">(posée {question.count} fois)</span>' if question.count > 1 else "")
             + "</li>"
             for question in questions

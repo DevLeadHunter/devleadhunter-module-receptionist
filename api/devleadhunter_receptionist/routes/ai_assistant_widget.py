@@ -279,7 +279,8 @@ def _journal_turn(
     # The operator's own tests never fill the business's list of unanswered questions.
     if answer.unanswered_question and not payload.internal:
         try:
-            ai_assistant_faq_service.record_unanswered(db, assistant, answer.unanswered_question)
+            question = ai_assistant_chat_contact_capture.mask_contacts(answer.unanswered_question)
+            ai_assistant_faq_service.record_unanswered(db, assistant, question)
         except Exception as exc:
             logger.warning("Assistant unanswered question not filed for slug %s (%s)", slug, type(exc).__name__)
             db.rollback()
@@ -288,7 +289,14 @@ def _journal_turn(
 def _capture_contact(
     db: Session, assistant: AiAssistant, *, slug: str, payload: AiAssistantChatRequest, is_past_daily_cap: bool
 ) -> AiAssistantCapturedContact | None:
-    """File the phone number or email the visitor's message holds as their request; never costs them the reply."""
+    """
+    File the phone number or email the visitor's message holds as their request; never costs them the reply.
+
+    A number filed « à vérifier » is not handed back: the widget would tell the visitor their request went, while the
+    assistant asks them for it in full.
+    """
+    previous_turn = payload.messages[-2] if len(payload.messages) > 1 else None
+    previous_reply = previous_turn.content if previous_turn is not None and previous_turn.role == "assistant" else None
     try:
         captured = ai_assistant_chat_contact_capture.capture(
             db,
@@ -299,13 +307,14 @@ def _capture_contact(
             visitor_name=payload.visitor_name,
             is_test=payload.internal,
             is_past_daily_cap=is_past_daily_cap,
+            previous_reply=previous_reply,
         )
     except Exception as exc:
         # No traceback: a database error would quote the visitor's details in the log.
         logger.warning("Assistant chat contact not filed for slug %s (%s)", slug, type(exc).__name__)
         db.rollback()
         return None
-    if captured is None:
+    if captured is None or captured.is_unverified_phone:
         return None
     return AiAssistantCapturedContact(name=captured.name, contact=captured.contact)
 

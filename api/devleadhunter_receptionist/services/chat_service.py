@@ -4,7 +4,7 @@ The reply is grounded strictly on the assistant's knowledge base (built in ``kno
 the system prompt forbids inventing anything, and the model answers in the visitor's language. When
 the model is unavailable, a safe fallback keeps the conversation alive instead of failing. A reply
 that starts with the « §MANQUE: » line (the visitor asked for something the knowledge lacks) is
-cleaned of it, and the question it carried travels with the answer for the business to see. A reply that ends
+cleaned of it, and the visitor's own message travels with the answer for the business to see. A reply that ends
 with the « §SUITE: » line (the questions the visitor may ask next) is cleaned of it too, and the questions travel
 with the answer for the widget to offer as chips.
 """
@@ -137,7 +137,7 @@ class AiAssistantChatService:
             languages: Active language ISO codes; the assistant still replies in the visitor's language.
             tone: Optional persona tone.
             eu_only: The assistant only allows Mistral (no Groq fallback).
-            has_visitor_contact: The visitor already gave a phone number or an email.
+            has_visitor_contact: The visitor already gave a phone number the business can dial or an email.
 
         Returns:
             The cleaned reply (a safe fallback when the model is unavailable), the unanswered question and the
@@ -190,7 +190,7 @@ class AiAssistantChatService:
             languages: Active language ISO codes; the assistant still replies in the visitor's language.
             tone: Optional persona tone.
             eu_only: The assistant only allows Mistral (no Groq fallback).
-            has_visitor_contact: The visitor already gave a phone number or an email.
+            has_visitor_contact: The visitor already gave a phone number the business can dial or an email.
 
         Yields:
             The text deltas of the cleaned reply (the marker lines never among them), then the whole answer as
@@ -235,12 +235,10 @@ class AiAssistantChatService:
 
     @staticmethod
     def _question_to_file(reply: str, question: str | None, turns: list[dict[str, Any]]) -> str | None:
-        """The marker's question; else the visitor's own words when the reply admits it does not know."""
-        if question is not None:
-            return question
-        if reply and admits_ignorance(reply):
-            return filed_question(turns[-1]["content"])
-        return None
+        """Return the visitor's own message when the reply carries the « §MANQUE: » marker or admits it does not know."""
+        if question is None and not (reply and admits_ignorance(reply)):
+            return None
+        return filed_question(turns[-1]["content"])
 
     def _prompt(
         self,

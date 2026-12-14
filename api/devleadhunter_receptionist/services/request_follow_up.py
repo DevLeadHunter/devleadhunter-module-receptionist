@@ -6,7 +6,7 @@ and writes the summary. The request is announced once: a push to the operator an
 the owner's alerts (``request_alerts``: summary email, SMS); a demo never writes to the prospect. A visit flagged
 internal (the operator testing) is typed but never announced. A request that came by email is typed by the mailbox
 that read it (``mailbox_sync``) and only announced here. An announcement lost to a restart is picked up again by the
-runner.
+runner, which also announces a number filed « à vérifier » once the visitor had the time to complete it.
 """
 
 from __future__ import annotations
@@ -142,12 +142,13 @@ class AiAssistantRequestFollowUp:
             need=request.need_summary or request.need or "",
             request_label=label,
             received_outside_hours=request.received_outside_hours,
+            request_id=request.id,
         )
         await ai_assistant_request_alerts.alert_owner(db, request, assistant, transcript)
 
     def unannounced_request_ids(self, db: Session, *, now: datetime | None = None) -> list[int]:
         """
-        Real requests whose announcement was lost (restart mid follow-up, crash), to pick up again.
+        Real requests whose announcement was lost (restart mid follow-up, crash) or held (a number « à vérifier »).
 
         Args:
             db: Active database session.

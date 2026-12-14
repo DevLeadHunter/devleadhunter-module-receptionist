@@ -117,9 +117,6 @@ _IGNORANCE = re.compile(
     re.IGNORECASE,
 )
 
-# What the visitor asked is filed as it was typed, cut short.
-MAX_FILED_QUESTION_CHARS = 200
-
 
 def admits_ignorance(reply: str) -> bool:
     """
@@ -136,15 +133,15 @@ def admits_ignorance(reply: str) -> bool:
 
 def filed_question(visitor_message: str) -> str | None:
     """
-    The visitor's message as a question to file when the model wrote no marker.
+    The visitor's message as a question to file.
 
     Args:
         visitor_message: The visitor's latest message.
 
     Returns:
-        The message trimmed and cut to 200 characters, or None when empty.
+        The message trimmed, or None when empty.
     """
-    question = " ".join((visitor_message or "").split())[:MAX_FILED_QUESTION_CHARS].strip()
+    question = " ".join((visitor_message or "").split())
     return question or None
 
 

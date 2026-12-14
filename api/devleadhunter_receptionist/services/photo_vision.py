@@ -60,32 +60,33 @@ class AiAssistantPhotoVision:
         "accès, matériau, nombre de pages, ce qui doit changer…).\n"
         "- reply : 2 ou 3 phrases au visiteur, dans la langue demandée : ce que tu vois, dit avec les mots "
         "du métier (un développeur parle du site montré, pas de l'écran qui l'affiche), les questions "
-        "manquantes, puis l'invitation à laisser son prénom et un téléphone pour recevoir le devis. Si "
-        "la photo est hors sujet : refus poli, en invitant à envoyer une photo de ce dont il a besoin.\n"
+        "manquantes, puis l'invitation à laisser son prénom et un numéro de téléphone ou une adresse e-mail "
+        "pour recevoir le devis. Si la photo est hors sujet : refus poli, en invitant à envoyer une photo de ce "
+        "dont il a besoin.\n"
         "Règles absolues : JAMAIS de prix, de fourchette, de coût ni de délai d'intervention — le devis "
         "est établi par l'entreprise. Ne décris pas les personnes. Ne diagnostique que ce qui est visible."
     )
     # Written by us, per widget language, when the model is unavailable or breaks a rule.
     FALLBACK_REPLIES: ClassVar[dict[str, str]] = {
         "fr": (
-            "Merci pour la photo, je la transmets pour votre devis. Décrivez-moi le problème en quelques "
-            "mots, et laissez-moi votre prénom et un téléphone pour être recontacté."
+            "Merci pour la photo, je la garde pour votre devis. Décrivez-moi le problème en quelques mots, et "
+            "laissez-moi votre prénom et votre numéro de téléphone ou votre adresse e-mail pour être recontacté."
         ),
         "nl": (
-            "Bedankt voor de foto, ik geef hem door voor uw offerte. Beschrijf het probleem in een paar "
-            "woorden en laat uw voornaam en telefoonnummer achter, dan nemen we contact op."
+            "Bedankt voor de foto, ik bewaar hem voor uw offerte. Beschrijf het probleem in een paar woorden en "
+            "laat uw voornaam en uw telefoonnummer of e-mailadres achter, dan nemen we contact op."
         ),
         "en": (
-            "Thank you for the photo, I am passing it on for your quote. Describe the problem in a few "
-            "words and leave your first name and a phone number so we can get back to you."
+            "Thank you for the photo, I am keeping it for your quote. Describe the problem in a few words and "
+            "leave your first name and a phone number or an email address so we can get back to you."
         ),
         "de": (
-            "Danke für das Foto, ich leite es für Ihr Angebot weiter. Beschreiben Sie das Problem kurz und "
-            "hinterlassen Sie Ihren Vornamen und eine Telefonnummer, damit wir Sie kontaktieren."
+            "Danke für das Foto, ich behalte es für Ihr Angebot. Beschreiben Sie das Problem kurz und "
+            "hinterlassen Sie Ihren Vornamen und eine Telefonnummer oder E-Mail-Adresse, damit wir Sie kontaktieren."
         ),
         "lb": (
-            "Merci fir d'Foto, ech ginn se fir Ären Devis weider. Beschreift de Problem a puer Wierder a "
-            "loosst Äre Virnumm an eng Telefonsnummer, da mellen mir eis."
+            "Merci fir d'Foto, ech behalen se fir Ären Devis. Beschreift de Problem a puer Wierder a loosst Äre "
+            "Virnumm an eng Telefonsnummer oder eng E-Mail-Adress, da mellen mir eis."
         ),
     }
     OFF_TOPIC_REPLIES: ClassVar[dict[str, str]] = {

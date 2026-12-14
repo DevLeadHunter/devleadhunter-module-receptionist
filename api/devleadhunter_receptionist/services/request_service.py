@@ -395,6 +395,22 @@ class AiAssistantRequestService:
             datetime.now(UTC).replace(tzinfo=None) if status is not AiAssistantRequestStatus.NEW else None
         )
 
+    def find_open_request(self, db: Session, *, assistant_id: int, session_id: str | None) -> AiAssistantRequest | None:
+        """
+        Find the request a capture in this widget session would update instead of adding one.
+
+        Args:
+            db: Active database session.
+            assistant_id: The assistant.
+            session_id: The widget session, as the widget sends it.
+
+        Returns:
+            The session's request still waiting for handling and recent enough to be the same visit, or None.
+        """
+        return self._open_request_for_session(
+            db, assistant_id, (session_id or "").strip()[:SESSION_ID_MAX_CHARS] or None
+        )
+
     @staticmethod
     def _open_request_for_session(db: Session, assistant_id: int, session_id: str | None) -> AiAssistantRequest | None:
         """The session's request still waiting for handling and recent enough to be the same visit."""

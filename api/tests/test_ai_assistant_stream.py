@@ -114,7 +114,7 @@ def _answer_stream(**kwargs: Any) -> list[ChatDelta]:
 
 
 @pytest.mark.asyncio
-async def test_the_answer_carries_the_question_a_marked_reply_flags(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_marked_reply_files_the_visitor_message(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_chat(_usage: Any, _messages: Any, **_kwargs: Any) -> str:
         return "§MANQUE: Livraison ?\n\nJe note votre question pour que le garage vous rappelle."
 
@@ -123,8 +123,30 @@ async def test_the_answer_carries_the_question_a_marked_reply_flags(monkeypatch:
     answer = await ai_assistant_chat_service.answer(knowledge=_KB, assistant_name="Sofia", history=_MESSAGES)
 
     assert answer == ChatAnswer(
-        reply="Je note votre question pour que le garage vous rappelle.", unanswered_question="Livraison ?"
+        reply="Je note votre question pour que le garage vous rappelle.", unanswered_question="Vous livrez ?"
     )
+
+
+@pytest.mark.asyncio
+async def test_a_marker_holding_the_assistant_own_question_still_files_the_visitor_words(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The weekly digest quotes what the visitor asked, never the follow-up the model wrote in the marker."""
+
+    async def fake_chat(_usage: Any, _messages: Any, **_kwargs: Any) -> str:
+        return "§MANQUE: Que voulez-vous faire exactement ?\n\nPouvez-vous m'en dire plus ?"
+
+    monkeypatch.setattr(chat_module.assistant_llm_router, "chat", fake_chat)
+    turns = [
+        {"role": "user", "content": "Bonjour"},
+        {"role": "assistant", "content": "Bonjour, que puis-je pour vous ?"},
+        {"role": "user", "content": "  Vous   faites les sites pour les associations ?  "},
+    ]
+
+    answer = await ai_assistant_chat_service.answer(knowledge=_KB, assistant_name="Sofia", history=turns)
+
+    assert answer.unanswered_question == "Vous faites les sites pour les associations ?"
+    assert answer.reply == "Pouvez-vous m'en dire plus ?"
 
 
 def test_the_streamed_answer_yields_cleaned_deltas_then_the_whole_answer(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -147,7 +169,7 @@ def test_the_streamed_answer_yields_cleaned_deltas_then_the_whole_answer(monkeyp
     assert marked == [
         ChatDelta(text="Nous ne "),
         ChatDelta(text="livrons pas."),
-        ChatDelta(final=ChatAnswer(reply="Nous ne livrons pas.", unanswered_question="Livraison ?")),
+        ChatDelta(final=ChatAnswer(reply="Nous ne livrons pas.", unanswered_question="Vous livrez ?")),
     ]
     # A first line that cannot be the marker streams from its first piece.
     assert plain == [
@@ -400,7 +422,22 @@ def test_the_stream_route_sends_the_cleaned_deltas_then_done_and_journals_the_tu
     ]
     db.refresh(assistant)
     [question] = ai_assistant_faq_service.unanswered_of(assistant.knowledge_json)
-    assert (question.question, question.count) == ("Livraison ?", 1)
+    assert (question.question, question.count) == ("Je voudrais un rendez-vous, vous livrez ?", 1)
+
+
+def test_the_filed_question_hides_the_visitor_contact_even_where_the_question_is_cut(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assistant = _assistant(db)
+    monkeypatch.setattr(routes, "SessionLocal", sessionmaker(bind=db.get_bind()))
+    monkeypatch.setattr(chat_module.assistant_llm_router, "chat_stream", _deltas(*_MARKED_DELTAS))
+    question_cut_inside_the_number = f"{'Vous faites aussi les toits plats ? ' * 5}Mon numéro : 12 34 56 78 ?"
+
+    _frames(assistant.slug, _payload(question_cut_inside_the_number), db)
+
+    db.refresh(assistant)
+    [question] = ai_assistant_faq_service.unanswered_of(assistant.knowledge_json)
+    assert question.question.endswith("Mon numéro : … ?")
 
 
 def test_the_stream_route_falls_back_and_refuses_what_the_chat_route_refuses(
