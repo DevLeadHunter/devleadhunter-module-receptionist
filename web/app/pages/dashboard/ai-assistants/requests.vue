@@ -46,7 +46,7 @@
               <input
                 v-model="searchQuery"
                 type="search"
-                placeholder="Nom, contact, besoin…"
+                placeholder="Nom, numéro, email, besoin…"
                 aria-label="Rechercher une demande"
                 class="app-input h-9 pl-9"
               />
@@ -153,6 +153,7 @@ import type { AiAssistantRequestFlag } from '../../../types/AiAssistantRequestsP
 import type { AssistantRequestMutationNotice } from '../../../types/AssistantDrawerStack'
 import type { UseAssistantDrawerChangesReturn } from '../../../composables/useAssistantDrawerChanges'
 import type { UseToastReturn } from '~/types/Composables'
+import type { PhoneNumberQuery } from '~/types/PhoneNumberSearch'
 import type { SelectFieldOption } from '~/types/SelectField'
 import type { UiFilterTab } from '~/types/UiFilterTabs'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -162,6 +163,7 @@ import { useDrawerStackStore } from '~/stores/drawerStack'
 import { useAssistantDrawerChanges } from '../../../composables/useAssistantDrawerChanges'
 import { REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS } from '../../../utils/aiAssistantLabels'
 import { formatShortMonthDayTime, parseApiDate } from '~/utils/date'
+import { PhoneNumberSearch } from '~/utils/phoneNumberSearch'
 
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'ai-assistant-module'] })
 
@@ -251,10 +253,13 @@ const visibleRequests: ComputedRef<AiAssistantRequestItem[]> = computed((): AiAs
   }
   const query: string = searchQuery.value.trim().toLowerCase()
   if (query) {
-    result = result.filter((request: AiAssistantRequestItem): boolean =>
-      [request.name, request.contact, request.need ?? '', request.need_summary ?? '', request.business_name].some(
-        (field: string): boolean => field.toLowerCase().includes(query),
-      ),
+    const searchedPhoneNumber: PhoneNumberQuery | null = PhoneNumberSearch.parseQuery(query)
+    result = result.filter(
+      (request: AiAssistantRequestItem): boolean =>
+        [request.name, request.contact, request.need ?? '', request.need_summary ?? '', request.business_name].some(
+          (field: string): boolean => field.toLowerCase().includes(query),
+        ) ||
+        (searchedPhoneNumber !== null && PhoneNumberSearch.matches(searchedPhoneNumber, request.contact, null)),
     )
   }
   return result
